@@ -1,0 +1,76 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.5.8'
+	id 'io.spring.dependency-management' version '1.1.7'
+	id "org.openapi.generator" version "7.7.0"
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
+}
+
+configurations {
+	compileOnly {
+		extendsFrom annotationProcessor
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+	implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.14"
+	implementation 'org.openapitools:jackson-databind-nullable:0.2.8'
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+openApiGenerate {
+	generatorName = "spring"
+	inputSpec.set(file("${projectDir}/src/main/resources/static/openapi.yaml").toURI().toString())
+	outputDir = layout.buildDirectory.dir("generated").get().asFile.toString()
+	apiPackage = "com.example.openapigenerator.api"
+	modelPackage = "com.example.openapigenerator.dto"
+	modelNameSuffix.set("Dto")
+	groupId.set("com.example.openapigenerator")
+	configOptions = [
+			library: 'spring-boot',
+			dateLibrary: 'java8',
+			interfaceOnly: 'true',
+            additionalModelTypeAnnotations : '@lombok.Data @lombok.AllArgsConstructor',
+            generateSupportingFiles : 'false',
+			generateApiDocumentation : 'false',
+			generateApis : 'false',
+			skipDefaultInterface: 'true',
+			useTags: 'true',
+			useSpringBoot3: 'true',
+
+	]
+}
+
+sourceSets {
+	main {
+		java {
+			srcDirs "$buildDir/generated/src/main/java"
+		}
+	}
+}
+
+compileJava.dependsOn tasks.openApiGenerate
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+openApiValidate {
+	inputSpec.set(file("${projectDir}/src/main/resources/static/openapi.yaml").toURI().toString())
+}
